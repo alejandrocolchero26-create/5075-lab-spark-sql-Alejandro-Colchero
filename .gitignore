@@ -30,3 +30,5 @@ venv/
 Thumbs.db
 
 Add-Content .gitignore "`ndocker-compose.yml`nhadoop.env"
+docker-compose.yml
+hadoop.env
