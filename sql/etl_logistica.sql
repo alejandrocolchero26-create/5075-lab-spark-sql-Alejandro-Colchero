@@ -24,7 +24,7 @@ WHERE temperatura_c IS NOT NULL
   AND retraso_min >= 0
 GROUP BY id_ruta, zona;
 
--- Ejecutamos EXPLAIN EXTENDED sobre la consulta SELECT de agregación y documenta brevemente qué optimizaciones aplicó el optimizador Catalyst
+-- Ejecutamos EXPLAIN EXTENDED sobre la consulta SELECT de agregación
 EXPLAIN EXTENDED
 SELECT
     id_ruta,

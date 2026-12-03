@@ -88,6 +88,7 @@ services:
     ports:
       - "8080:8080"    # Interfaz web Spark Master
       - "7077:7077"    # Puerto de envío de trabajos (spark-submit)
+      - "4040:4040"    # Puerto de envío de trabajos (spark-submit)
     volumes:
       - ./lab-data:/lab-data
     environment:

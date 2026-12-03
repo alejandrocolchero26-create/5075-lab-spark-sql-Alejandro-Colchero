@@ -1,0 +1,30 @@
+# Logs de Spark, Hadoop y ejecuciones locales
+*.log
+logs/
+derby.log
+
+# Metadatos y almacenes locales de Spark / Hive
+metastore_db/
+spark-warehouse/
+.spark_metadata/
+
+# Checkpoints locales de Structured Streaming
+checkpoints/
+checkpoint/
+*/checkpoints/
+
+# Caché de Python y herramientas de desarrollo
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Entornos virtuales y configuraciones de IDE / SO
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
