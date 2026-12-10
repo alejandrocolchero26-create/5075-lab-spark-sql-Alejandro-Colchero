@@ -1,4 +1,4 @@
-from pyspark.sql import SparkSession
+from pyspark.sql import  SparkSession
 
 spark = SparkSession.builder \
     .appName("Lab-Spark-SQL") \
