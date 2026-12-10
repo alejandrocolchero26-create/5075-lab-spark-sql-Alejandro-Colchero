@@ -67,4 +67,10 @@ query = (
     .start()
 )
 
+# 5. Auditoría Catalyst (Bloque 3): en un DataFrame de streaming, df.explain(True) solo
+#    resuelve los planes lógicos; el plan físico requiere una StreamingQuery activa.
+#    Se procesa el primer micro-lote y se imprime el plan de ejecución real.
+query.processAllAvailable()
+query.explain(True)
+
 query.awaitTermination()
