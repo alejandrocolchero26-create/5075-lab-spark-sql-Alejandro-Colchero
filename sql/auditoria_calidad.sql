@@ -7,7 +7,7 @@ OPTIONS (
     inferSchema "true"
 );
 
-CREATE OR REPLACE TABLE batch_rechazados
+CREATE batch_rechazados
 USING parquet
 LOCATION "hdfs://namenode:9000/datos/cuarentena/batch_rechazados/"
 AS
