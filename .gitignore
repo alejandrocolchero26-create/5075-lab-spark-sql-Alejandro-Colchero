@@ -35,4 +35,3 @@ hadoop.env
 dwh/
 lab-data/
 telemetria_envios.csv
-/*.png
