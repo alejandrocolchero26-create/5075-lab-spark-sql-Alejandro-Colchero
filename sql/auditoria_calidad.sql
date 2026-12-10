@@ -14,9 +14,9 @@ AS
 SELECT
     *,
     CASE
+        WHEN temperatura_c IS NULL AND retraso_min < 0 THEN 'MULTIPLE'
         WHEN temperatura_c IS NULL THEN 'TEMP_NULA'
         WHEN retraso_min < 0 THEN 'RETRASO_NEGATIVO'
-        WHEN temperatura_c IS NULL AND retraso_min < 0 THEN 'MULTIPLE'
     END AS motivo_rechazo
 FROM telemetria_raw
 WHERE temperatura_c IS NULL OR retraso_min < 0;
