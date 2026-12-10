@@ -28,3 +28,11 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Archivos de infraestructura, datos y capturas sueltas en raíz
+docker-compose.yml
+hadoop.env
+dwh/
+lab-data/
+telemetria_envios.csv
+/*.png

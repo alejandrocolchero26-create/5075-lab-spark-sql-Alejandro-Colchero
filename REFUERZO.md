@@ -1,6 +1,8 @@
 # Misión de Refuerzo — Cuarentena, Stream-Static y optimización de Joins en Spark SQL
 
-- **Pareja (pair programming):** Alejandro Colchero Alcaraz · Antonio Luis Vela García
+### Pareja de Pair Programming:
+- Alejandro Colchero Alcaraz
+- Antonio Luis Vela García
 - **Módulo:** 5075 Big Data Aplicado (IABD) · **Rama:** `refuerzo-spark-sql`
 
 ## E1 — Cuarentena y KPI de integridad
@@ -92,7 +94,7 @@ Métricas de la Web UI (pestaña *Stages*):
 | 1 / 1 | lectura de `resumen_rutas` para el `BroadcastExchange` | 3 | 5.6 KiB | 0 B | 0 B / 0 B |
 | 2 / 2 | micro-lote: Kafka → filtro → join → Parquet | 1 | — | 2.4 KiB / 4 registros | 0 B / 0 B |
 
-> TODO: añadir la captura `E3.png` de la pestaña *Stages* o *SQL / DataFrame*.
+![Shuffle](image-1.png)
 
 **¿Aplica Catalyst un BroadcastHashJoin sobre `catalogo_rutas`?** Sí. La tabla tiene 13 filas, una por ruta, y ocupa unos pocos KB.
 Eso queda muy por debajo de `spark.sql.autoBroadcastJoinThreshold`, que por defecto es de 10 MB [1], así que el plan físico muestra
