@@ -6,6 +6,7 @@ OPTIONS (
     inferSchema "true"
 );
 
+
 INSERT OVERWRITE DIRECTORY "hdfs://namenode:9000/datos/cuarentena/batch_rechazados/"
 USING parquet
 SELECT
@@ -17,6 +18,7 @@ SELECT
     END AS motivo_rechazo
 FROM telemetria_raw
 WHERE temperatura_c IS NULL OR retraso_min < 0;
+
 
 SELECT
     COUNT(*) AS total_registros_leidos,
