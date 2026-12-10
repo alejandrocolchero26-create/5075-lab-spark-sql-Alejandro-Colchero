@@ -19,13 +19,13 @@ docker exec -it namenode hdfs dfs -ls /datos/cuarentena/batch_rechazados/
 Los registros con `temperatura_c IS NULL OR retraso_min < 0` se guardan en Parquet con la columna
 `motivo_rechazo` (`TEMP_NULA`, `RETRASO_NEGATIVO` o `MULTIPLE`). No se descartan sin dejar rastro, así que se pueden auditar después.
 
-![Script y listado HDFS de la cuarentena](image.png)
+![Script y listado HDFS de la cuarentena](/docs/img/E1.png)
 
 | total_registros_leidos | registros_validos | registros_cuarentena | porcentaje_integridad |
 |---|---|---|---|
 | 500 | 450 | 50 | **90.00 %** |
 
-![KPI de integridad](E1.png)
+![KPI de integridad](/docs/img/E2.png)
 
 ## E2 — Enriquecimiento Stream-Static
 
@@ -94,7 +94,7 @@ Métricas de la Web UI (pestaña *Stages*):
 | 1 / 1 | lectura de `resumen_rutas` para el `BroadcastExchange` | 3 | 5.6 KiB | 0 B | 0 B / 0 B |
 | 2 / 2 | micro-lote: Kafka → filtro → join → Parquet | 1 | — | 2.4 KiB / 4 registros | 0 B / 0 B |
 
-![Shuffle](image-1.png)
+![Shuffle](/docs/img/E3.png)
 
 **¿Aplica Catalyst un BroadcastHashJoin sobre `catalogo_rutas`?** Sí. La tabla tiene 13 filas, una por ruta, y ocupa unos pocos KB.
 Eso queda muy por debajo de `spark.sql.autoBroadcastJoinThreshold`, que por defecto es de 10 MB [1], así que el plan físico muestra
