@@ -6,24 +6,24 @@ spark = SparkSession.builder.appName(
 
 spark.sparkContext.setLogLevel("ERROR")
 
-# 1. Carga estática de la tabla curada en Parquet (Dimensión)
+# 1. Carga estática de la tabla curada en Parquet y registro como vista temporal
 df_catalogo = spark.read.parquet("hdfs://namenode:9000/datos/curated/resumen_rutas/")
 df_catalogo.createOrReplaceTempView("catalogo_rutas")
 
-# 2. Lectura continua desde Kafka (Flujo)
+# 2. Lectura continua desde Kafka y registro como vista temporal kafka_raw
 df_kafka = (
     spark.readStream.format("kafka")
     .option("kafka.bootstrap.servers", "kafka:29092")
     .option("subscribe", "telemetria-sensores")
-    .option("startingOffsets", "latest")
+    .option("startingOffsets", "earliest")
     .load()
 )
 
 df_kafka.createOrReplaceTempView("kafka_raw")
 
-# 3. Lógica de negocio y Stream-Static LEFT JOIN resueltos íntegramente en Spark SQL
+# 3. Parseo JSON, filtrado (> 8.0), LEFT JOIN y cálculo de métricas en spark.sql
 df_enriquecido = spark.sql("""
-    WITH alertas_filtradas AS (
+    WITH alertas AS (
         SELECT
             datos.id_envio,
             datos.id_ruta,
@@ -41,22 +41,21 @@ df_enriquecido = spark.sql("""
     SELECT
         a.id_envio,
         a.id_ruta,
-        c.origen,
-        c.destino,
+        c.zona,
         a.temperatura_c,
-        c.temp_media_c AS temp_media_historica_c,
+        c.temp_media_c,
         ROUND(a.temperatura_c - c.temp_media_c, 2) AS desviacion_c,
         CASE
             WHEN a.temperatura_c >= 12.0 THEN 'CRITICA'
             ELSE 'ALTA'
         END AS nivel_alerta,
         a.marca_tiempo
-    FROM alertas_filtradas a
+    FROM alertas a
     LEFT JOIN catalogo_rutas c
         ON a.id_ruta = c.id_ruta
 """)
 
-# 4. Persistencia en modo append en HDFS con checkpointing
+# 4. Persistencia en modo append en HDFS con checkpointLocation
 query = (
     df_enriquecido.writeStream.outputMode("append")
     .format("parquet")
