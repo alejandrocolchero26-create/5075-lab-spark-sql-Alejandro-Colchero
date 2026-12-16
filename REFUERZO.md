@@ -35,7 +35,7 @@ docker exec -it spark-master /opt/spark/bin/spark-submit --master "local[*]" \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 src/streaming_enriquecido_sql.py
 ```
 
-[`src/streaming_enriquecido_sql.py`](src/streaming_enriquecido_sql.py) registra el Parquet `resumen_rutas` como la vista estática
+[`src/streaming_enriquecido_sql.py`](/docs/img/E2.png) registra el Parquet `resumen_rutas` como la vista estática
 `catalogo_rutas` y el topic de Kafka como `kafka_raw`. Todo lo demás lo resuelve un único `spark.sql()`: `from_json`, el filtro `> 8.0`,
 el `LEFT JOIN` por `id_ruta`, `desviacion_c` y `nivel_alerta`.
 
