@@ -92,7 +92,7 @@ Nuestro script `streaming_alertas_sql.py` configura la lectura continua desde Ka
    ```bash
    docker exec -it spark-master /opt/spark/bin/spark-submit \
      --master "local[*]" \
-     --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 \
+     --conf spark.jars.ivy=/tmp/.ivy2 --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 \
      src/streaming_alertas_sql.py
    ```
    *(Con el streaming activo, la Spark Web UI está accesible en `http://localhost:4040`).*

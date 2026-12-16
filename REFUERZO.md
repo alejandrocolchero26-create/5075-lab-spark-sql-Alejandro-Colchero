@@ -32,7 +32,7 @@ Los registros con `temperatura_c IS NULL OR retraso_min < 0` se guardan en Parqu
 ```bash
 docker exec -it namenode hdfs dfs -mkdir -p /datos/alertas_enriquecidas /checkpoints/alertas_enriquecidas
 docker exec -it spark-master /opt/spark/bin/spark-submit --master "local[*]" \
-  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 src/streaming_enriquecido_sql.py
+  --conf spark.jars.ivy=/tmp/.ivy2 --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 src/streaming_enriquecido_sql.py
 ```
 
 [`src/streaming_enriquecido_sql.py`](src/streaming_enriquecido_sql.py) registra el Parquet `resumen_rutas` como la vista estática
