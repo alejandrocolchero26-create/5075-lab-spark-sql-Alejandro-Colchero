@@ -25,7 +25,7 @@ Los registros con `temperatura_c IS NULL OR retraso_min < 0` se guardan en Parqu
 |---|---|---|---|
 | 500 | 450 | 50 | **90.00 %** |
 
-![KPI de integridad](/docs/img/E2.png)
+![KPI de integridad](/docs/img/resultado.png)
 
 ## E2 — Enriquecimiento Stream-Static
 
@@ -35,9 +35,11 @@ docker exec -it spark-master /opt/spark/bin/spark-submit --master "local[*]" \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3 src/streaming_enriquecido_sql.py
 ```
 
-[`src/streaming_enriquecido_sql.py`](/docs/img/E2.png) registra el Parquet `resumen_rutas` como la vista estática
+[`src/streaming_enriquecido_sql.py`](src/streaming_enriquecido_sql.py) registra el Parquet `resumen_rutas` como la vista estática
 `catalogo_rutas` y el topic de Kafka como `kafka_raw`. Todo lo demás lo resuelve un único `spark.sql()`: `from_json`, el filtro `> 8.0`,
 el `LEFT JOIN` por `id_ruta`, `desviacion_c` y `nivel_alerta`.
+
+![Script Python](/docs/img/E2.png)
 
 Eventos de prueba enviados con `kafka-console-producer.sh`:
 
