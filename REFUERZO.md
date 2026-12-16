@@ -88,29 +88,34 @@ Sobre un DataFrame de streaming, `df.explain(True)` solo resuelve los planes ló
             +- FileScan parquet [id_ruta,temp_media_c,zona] ... PushedFilters: [IsNotNull(id_ruta)]
 ```
 
-Métricas de la Web UI (pestaña *Stages*):
+Métricas de la Web UI (pestaña *Stages*). La captura es de una ejecución distinta a la del resultado de E2, con tres micro-lotes:
 
-| Job / Stage | Origen | Tareas | Input | Output | Shuffle R/W |
-|---|---|---|---|---|---|
-| 0 / 0 | `spark.read.parquet` (listado del catálogo) | 1 | 0 B | 0 B | 0 B / 0 B |
-| 1 / 1 | lectura de `resumen_rutas` para el `BroadcastExchange` | 3 | 5.6 KiB | 0 B | 0 B / 0 B |
-| 2 / 2 | micro-lote: Kafka → filtro → join → Parquet | 1 | — | 2.4 KiB / 4 registros | 0 B / 0 B |
+| Stage | Micro-lote | Origen | Tareas | Input | Output | Shuffle R/W |
+|---|---|---|---|---|---|---|
+| 0 | — | `spark.read.parquet` (carga inicial del catálogo) | 1 | — | — | vacío |
+| 1 | 0 | lectura de `resumen_rutas` para el `BroadcastExchange` | 5 | 5.6 KiB | — | vacío |
+| 2 | 0 | Kafka → filtro → join → Parquet | 1 | — | 959 B | vacío |
+| 3 | 1 | lectura de `resumen_rutas` para el `BroadcastExchange` | 5 | 5.6 KiB | — | vacío |
+| 4 | 1 | Kafka → filtro → join → Parquet | 1 | — | 2.3 KiB | vacío |
+| 5 | 2 | lectura de `resumen_rutas` para el `BroadcastExchange` | 5 | 5.6 KiB | — | vacío |
+| 6 | 2 | Kafka → filtro → join → Parquet | 1 | — | 2.3 KiB | vacío |
 
 ![Shuffle](/docs/img/E3.png)
 
 **¿Aplica Catalyst un BroadcastHashJoin sobre `catalogo_rutas`?** Sí. La tabla tiene 13 filas, una por ruta, y ocupa unos pocos KB.
 Eso queda muy por debajo de `spark.sql.autoBroadcastJoinThreshold`, que por defecto es de 10 MB [1], así que el plan físico muestra
-`BroadcastHashJoin LeftOuter, BuildRight` sobre un `BroadcastExchange`. La tabla estática se envía una sola vez a cada ejecutor, y cada
-micro-lote de Kafka hace el join en local contra una tabla hash en memoria. Un `SortMergeJoin`, en cambio, necesita un `Exchange hashpartitioning`
+`BroadcastHashJoin LeftOuter, BuildRight` sobre un `BroadcastExchange`. En cada micro-lote, Spark lee la tabla estática, la difunde
+a los ejecutores y hace el join en local contra una tabla hash en memoria. Un `SortMergeJoin`, en cambio, necesita un `Exchange hashpartitioning`
 (shuffle por red y disco) y un `Sort` de **ambos** lados **en cada micro-lote**. En streaming eso añade latencia en cada trigger
-y tráfico de red repetido [1], [3]. Además, el `LEFT OUTER` con el stream a la izquierda es el tipo de join stream-static que admite Structured Streaming [3].
+y tráfico de red repetido [1], [3]. Además, el `LEFT OUTER` con el stream a la izquierda es uno de los joins stream-static que admite Structured Streaming [3].
 
 **Web UI frente a la práctica anterior.** La semana pasada el micro-lote se ejecutaba en un único *Stage 0*
-(`MicroBatchScan → Filter → Project`), con 0 B de *Shuffle Read/Write* y 2 registros escritos. Ahora hay 3 jobs de 1 stage cada uno.
-El único stage añadido por el join es el *Stage 1*, que lee una sola vez los 5.6 KiB del catálogo (3 tareas) para difundirlo.
-El micro-lote (*Stage 2*) sigue siendo una única etapa de 1 tarea con 0 B de shuffle, aunque ahora hace el join y escribe 4 registros
-enriquecidos. Como no aparece ningún `Exchange hashpartitioning`, el join no ha añadido tráfico de shuffle: lo único que cuesta
-es difundir una vez la tabla pequeña [2]. Con un `SortMergeJoin` cada trigger tendría al menos 2 stages más, y el shuffle de los dos lados se repetiría en cada micro-lote.
+(`MicroBatchScan → Filter → Project`), con 0 B de *Shuffle Read/Write* y 2 registros escritos. Ahora cada micro-lote tiene 2 stages.
+El stage añadido por el join (*Stages 1, 3 y 5*) lee los 5.6 KiB del catálogo con 5 tareas para difundirlo, y se repite en cada micro-lote
+porque cada uno es una ejecución nueva de la consulta. El otro (*Stages 2, 4 y 6*) sigue siendo una única etapa de 1 tarea sin shuffle,
+aunque ahora también hace el join antes de escribir. Como no aparece ningún `Exchange hashpartitioning`, el join no ha añadido tráfico de shuffle:
+lo único que cuesta es leer y difundir la tabla pequeña en cada micro-lote [2]. Con un `SortMergeJoin`, según su plan físico, cada micro-lote
+tendría 3 stages en lugar de 2, con shuffle y ordenación de los dos lados cada vez.
 
 ## Referencias
 
@@ -119,3 +124,4 @@ es difundir una vez la tabla pequeña [2]. Con un `SortMergeJoin` cada trigger t
 [2] Apache Software Foundation, "Web UI," *Apache Spark Documentation*. [En línea]. Disponible: https://spark.apache.org/docs/latest/web-ui.html. [Accedido: 10-dic-2026].
 
 [3] Apache Software Foundation, "Structured Streaming Programming Guide — Stream-static Joins," *Apache Spark Documentation*. [En línea]. Disponible: https://spark.apache.org/docs/latest/streaming/index.html. [Accedido: 10-dic-2026].
+ 

@@ -11,18 +11,23 @@ Implementación de una arquitectura unificada de procesamiento de datos sobre **
 5075-lab-spark-sql-Alejandro-Colchero/
 ├── .gitignore                      # Exclusión de logs, metadatos, metastore_db/, spark-warehouse/ y caché
 ├── README.md                       # Guía reproducible de despliegue, comandos y conclusiones técnicas
+├── REFUERZO.md                     # Misión de refuerzo: cuarentena, stream-static y optimización de joins
 ├── sql/
-│   └── etl_logistica.sql           # Pipeline Batch 100 % Spark SQL (Fase 1)
+│   ├── etl_logistica.sql           # Pipeline Batch 100 % Spark SQL (Fase 1)
+│   └── auditoria_calidad.sql       # Cuarentena y KPI de integridad (refuerzo)
 ├── src/
-│   └── streaming_alertas_sql.py    # Pipeline Streaming híbrido Kafka + spark.sql() (Fase 2)
+│   ├── streaming_alertas_sql.py    # Pipeline Streaming híbrido Kafka + spark.sql() (Fase 2)
+│   └── streaming_enriquecido_sql.py # Streaming con LEFT JOIN al catálogo de rutas (refuerzo)
 └── docs/
+    ├── img/                        # Capturas de REFUERZO.md
     └── informe_evidencias.pdf      # Informe técnico con evidencias auditadas (E1 - E5) y referencias IEEE
 ```
 
 ## Requisitos Previos
 - **Docker** y **Docker Compose** instalados y operativos.
 - Clúster local contenedorizado con los servicios `namenode`, `datanode`, `kafka` (modo KRaft), `spark-master` y `spark-worker`.
-* Fichero de telemetría inicial `telemetria_envios.csv` disponible en la raíz del proyecto.
+- Ficheros `docker-compose.yml`, `hadoop.env` y `telemetria_envios.csv` del laboratorio, copiados en la raíz del proyecto. No se incluyen en el repositorio.
+- El servicio `spark-master` debe publicar el puerto `4040` para poder abrir la Spark Web UI.
 
 ## Guía de Despliegue y Ejecución Paso a Paso
 
@@ -47,6 +52,12 @@ Implementación de una arquitectura unificada de procesamiento de datos sobre **
     docker cp telemetria_envios.csv namenode:/tmp/telemetria_envios.csv
     docker exec -it namenode hdfs dfs -put -f /tmp/telemetria_envios.csv /datos/raw/
     docker exec -it namenode hdfs dfs -ls /datos/raw/
+    ```
+
+4. **Copiamos los scripts al contenedor de Spark** (hay que repetirlo si se modifican):
+    ```bash
+    docker cp sql spark-master:/opt/spark/work-dir/
+    docker cp src spark-master:/opt/spark/work-dir/
     ```
 
 ### Fase 1: Pipeline Batch 100 % Spark SQL
@@ -104,6 +115,8 @@ Nuestro script `streaming_alertas_sql.py` configura la lectura continua desde Ka
    *Resultado verificado:* Solo las 3 alertas críticas (`ENV-02`, `ENV-04`, `ENV-06`) se materializan en `/datos/alertas_termicas/`.
 
 4. **Hacemos una prueba de resiliencia y recuperación ante fallos:**
+
+    Detenemos el streaming con `Ctrl+C` en la Terminal 1, enviamos estas 2 alertas desde el productor (Terminal 2) y volvemos a lanzar el mismo `spark-submit` del paso 2:
     ```json
     {"id_envio": "ENV-07", "id_ruta": "R-01", "temperatura_c": 12.4, "marca_tiempo": "2026-12-01 10:10:00"}
     {"id_envio": "ENV-08", "id_ruta": "R-04", "temperatura_c": 9.9, "marca_tiempo": "2026-12-01 10:11:00"}
