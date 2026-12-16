@@ -30,7 +30,6 @@ venv/
 Thumbs.db
 
 # Archivos de infraestructura, datos y capturas sueltas en raíz
-hadoop.env
 dwh/
 lab-data/
 telemetria_envios.csv
